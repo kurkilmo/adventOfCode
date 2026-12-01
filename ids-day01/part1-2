@@ -1,0 +1,15 @@
+#!/bin/bash
+
+INP="sample.txt"
+
+if [[ -f "$1" ]]; then
+	INP="$1"
+else
+	echo "No input file specified/found, using $INP"
+fi
+
+echo -n "Part 1: "
+sort "$INP" | uniq -c | sort -r | head -n 3 | awk 'BEGIN { p = 1 }; { p *= $2 }; END { print p }'
+
+echo -n "Part 2: "
+sort "$INP" | uniq -c | sort    | head -n 3 | awk 'BEGIN { p = 1 }; { p *= $2 }; END { print p }'

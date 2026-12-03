@@ -1,5 +1,7 @@
 import sys
 
+from termcolor import colored
+
 filename = "sample.txt"
 
 try:
@@ -53,7 +55,7 @@ print("\nPart 1 squares:")
 print(squares)
 
 def mut(input, index):
-    return input[:index] + "O" + input[index+1:]
+    return input[:index] + colored("█", "red") + input[index+1:]
 
 def visualize(tree, Δx, Δy):
     forest = lines.copy()
@@ -61,7 +63,7 @@ def visualize(tree, Δx, Δy):
     forest[tree[1]+Δy] = mut(forest[tree[1]+Δy], tree[0]+Δx)
     forest[tree[1]+Δy+Δx] = mut(forest[tree[1]+Δy+Δx], tree[0]+Δx-Δy)
     forest[tree[1]+Δx] = mut(forest[tree[1]+Δx], tree[0]-Δy)
-    print("\n".join(forest))
+    print("\n".join([s.replace(".", " ") for s in forest]))
 
 def check(arr, y, x):
     if x < 0 or y < 0:
@@ -89,8 +91,9 @@ for index, tree in enumerate(trees):
         except IndexError: continue
 
         if is_square:
-            # print(f"Square from {tree} and {t2}")
-            # visualize(tree, Δx, Δy)
+            print(f"Square from {tree} and {t2}")
+            visualize(tree, Δx, Δy)
+            input()
             squares += 1
 
 print("\nPart 2 squares:")

@@ -1,34 +1,6 @@
 import re
 import sys
 
-from pyroaring import BitMap64
-
-
-class SignedBitMap64:
-    def __init__(self):
-        self._bitmap = BitMap64()
-
-    @staticmethod
-    def _encode(n):
-        if not -(1 << 63) <= n < (1 << 63):
-            raise OverflowError("Not a signed 64-bit integer")
-        return n + (1 << 63)
-
-    def add(self, n):
-        self._bitmap.add(self._encode(n))
-
-    def discard(self, n):
-        self._bitmap.discard(self._encode(n))
-
-    def __contains__(self, n):
-        return self._encode(n) in self._bitmap
-
-    def __len__(self):
-        return len(self._bitmap)
-
-    def __iter__(self):
-        return (n - (1 << 63) for n in self._bitmap)
-
 filename = "sample.txt"
 
 try:
@@ -42,6 +14,11 @@ try:
         lines = [line.strip() for line in file]
 except FileNotFoundError:
     print(f"File {filename} not found")
+
+def rmin(r: range):
+    return r[0]
+def rmax(r: range):
+    return r[len(r)-1]
 
 
 # (function, inverse, string)
@@ -82,30 +59,86 @@ for line in lines:
 
     def inverse(targets, op=inv_op, const=to_add,
                 upper=upper_lim, lower=lower_lim):
-        # res = set()
-        res = SignedBitMap64()
-        if not upper and not lower:
-            for t in targets:
-                res.add(op(const, t))
-            del targets
-            return res
+        res = set()
 
-        if upper:
-            for t in targets:
-                if t >= upper:
-                    res.add(t)
-                acc = op(const, t)
-                if acc < upper:
-                    res.add(acc)
-        if lower:
-            for t in targets:
-                if t <= lower:
-                    res.add(t)
-                acc = op(const, t)
-                if acc > lower:
-                    res.add(acc)
+        for r in targets:
+            mn = rmin(r)
+            mx = rmax(r)
 
-        del targets
+            _acc_min = op(const, mn)
+            _acc_max = op(const, mx)
+
+            acc_min = min(_acc_min, _acc_max)
+            acc_max = max(_acc_min, _acc_max)
+            acc_r = range(acc_min, acc_max+1)
+
+            if not upper and not lower:
+                res.add(acc_r)
+
+            if upper:
+                # if t >= upper:
+                #     res.add(t)
+                if mn > upper:
+                    res.add(r)
+                if upper in r:
+                    res.add(range(upper, mx+1))
+
+                # acc = op(const, t)
+                # if acc < upper:
+                #     res.add(acc)
+                if acc_max < upper:
+                    res.add(acc_r)
+                if upper in acc_r:
+                    res.add(range(acc_min, upper+1))
+
+            if lower:
+                # if t <= lower:
+                #     res.add(t)
+
+                if mx < lower:
+                    res.add(r)
+                if lower in r:
+                    res.add(range(mn, lower+1))
+
+                # acc = op(const, t)
+                # if acc > lower:
+                #     res.add(acc)
+                if acc_min > lower:
+                    res.add(acc_r)
+                if lower in acc_r:
+                    res.add(range(lower, acc_max+1))
+
+        list_res = list(res)
+        # print("st")
+        # list_res.sort(key=rmin)
+        # print("se")
+        print(f"merging {len(list_res)} ranges")
+
+        # for i in range(len(list_res)-1):
+        #     a = list_res[i]
+        #     b = list_res[i+1]
+        #     if rmax(a) == rmin(b)-1:
+        #         res.remove(a)
+        #         res.remove(b)
+        #         res.add(range(rmin(a), rmax(b)+1))
+        for i in range(len(list_res)):
+            for j in range(i+1, len(list_res)):
+                a = list_res[i]
+                b = list_res[j]
+                mina = rmin(a)
+                minb = rmin(b)
+                maxa = rmax(a)
+                maxb = rmax(b)
+                overlap = (mina in b) or (maxa in b) or (minb in a) or (maxb in a)
+                adjacent = (maxa == minb-1) or (maxb == mina-1)
+                if overlap or adjacent:
+                    mn = min(mina, minb)
+                    mx = max(maxa, maxb)
+                    res.remove(a)
+                    res.remove(b)
+                    res.add(range(mn, mx+1))
+        print("fin")
+
         return res
 
     program.append((res, inverse, line))
@@ -118,24 +151,22 @@ print("Part 1:")
 print(acc)
 
 # Part 2
-
-targets = SignedBitMap64()
-targets.add(2026)
+targets = { range(2026, 2027) }
 p_len = len(program)
 for i, p in enumerate(program[::-1]):
     print(f"instr {i+1} of {p_len}")
     print(p[2])
 
-    result = p[1](targets)
-    targets = result
+    targets = p[1](targets)
 
-    print(f"{len(targets)} targets\n")
-    for t in targets:
-        print("\t", t)
-    input()
+    print(f"{sum(map(len, targets))} targets")
+    print(f"{len(targets)} ranges\n")
+    # for r in sorted(targets, key=min):
+    #     print(r)
+    print()
 
 print("Part 2:")
-print(len(targets))
+print(sum(map(len, targets)))
 
 
 
